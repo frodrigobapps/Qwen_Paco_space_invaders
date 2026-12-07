@@ -1,132 +1,5 @@
 import { useEffect, useRef, useState, useCallback } from 'react';
 
-// Game constants
-const CANVAS_WIDTH = 800;
-const CANVAS_HEIGHT = 600;
-const PLAYER_WIDTH = 40;
-const PLAYER_HEIGHT = 20;
-const PLAYER_SPEED = 5;
-const BULLET_SPEED = 7;
-const ALIEN_BULLET_SPEED = 3;
-const ALIEN_ROWS = 5;
-const ALIEN_COLS = 11;
-const ALIEN_WIDTH = 30;
-const ALIEN_HEIGHT = 24;
-const ALIEN_PADDING = 12;
-const SHIELD_COUNT = 4;
-const MYSTERY_SHIP_SPEED = 2;
-const MYSTERY_SHIP_WIDTH = 40;
-const MYSTERY_SHIP_HEIGHT = 16;
-
-// Colors
-const COLORS = {
-  background: '#000000',
-  player: '#00FF00',
-  alien1: '#FF0000',
-  alien2: '#FFFF00',
-  alien3: '#00FFFF',
-  bullet: '#FFFFFF',
-  alienBullet: '#FF6600',
-  shield: '#00FF00',
-  mysteryShip: '#FF00FF',
-  text: '#FFFFFF',
-  score: '#00FF00',
-  line: '#00FF00',
-};
-
-// Pixel art patterns for aliens (simplified)
-const ALIEN_SPRITES = {
-  // Top row - squid (30 pts)
-  squid: [
-    [
-      [0,0,0,0,1,1,1,1,0,0,0,0],
-      [0,1,1,1,1,1,1,1,1,1,1,0],
-      [1,1,1,1,1,1,1,1,1,1,1,1],
-      [1,1,1,0,0,1,1,0,0,1,1,1],
-      [1,1,1,1,1,1,1,1,1,1,1,1],
-      [0,0,0,1,1,0,0,1,1,0,0,0],
-      [0,0,1,1,0,1,1,0,1,1,0,0],
-      [1,1,0,0,0,0,0,0,0,0,1,1],
-    ],
-    [
-      [0,0,0,0,1,1,1,1,0,0,0,0],
-      [0,1,1,1,1,1,1,1,1,1,1,0],
-      [1,1,1,1,1,1,1,1,1,1,1,1],
-      [1,1,1,0,0,1,1,0,0,1,1,1],
-      [1,1,1,1,1,1,1,1,1,1,1,1],
-      [0,0,1,1,1,0,0,1,1,1,0,0],
-      [0,1,1,0,0,1,1,0,0,1,1,0],
-      [0,0,1,1,0,0,0,0,1,1,0,0],
-    ]
-  ],
-  // Middle rows - crab (20 pts)
-  crab: [
-    [
-      [0,0,1,0,0,0,0,0,1,0,0],
-      [0,0,0,1,0,0,0,1,0,0,0],
-      [0,0,1,1,1,1,1,1,1,0,0],
-      [0,1,1,0,1,1,1,0,1,1,0],
-      [1,1,1,1,1,1,1,1,1,1,1],
-      [1,0,1,1,1,1,1,1,1,0,1],
-      [1,0,1,0,0,0,0,0,1,0,1],
-      [0,0,0,1,1,0,1,1,0,0,0],
-    ],
-    [
-      [0,0,1,0,0,0,0,0,1,0,0],
-      [1,0,0,1,0,0,0,1,0,0,1],
-      [1,0,1,1,1,1,1,1,1,0,1],
-      [1,1,1,0,1,1,1,0,1,1,1],
-      [1,1,1,1,1,1,1,1,1,1,1],
-      [0,1,1,1,1,1,1,1,1,1,0],
-      [0,0,1,0,0,0,0,0,1,0,0],
-      [0,1,0,0,0,0,0,0,0,1,0],
-    ]
-  ],
-  // Bottom rows - octopus (10 pts)
-  octopus: [
-    [
-      [0,0,0,0,1,1,1,1,0,0,0,0],
-      [0,1,1,1,1,1,1,1,1,1,1,0],
-      [1,1,1,1,1,1,1,1,1,1,1,1],
-      [1,1,1,0,0,1,1,0,0,1,1,1],
-      [1,1,1,1,1,1,1,1,1,1,1,1],
-      [0,0,0,1,1,0,0,1,1,0,0,0],
-      [0,0,1,1,0,1,1,0,1,1,0,0],
-      [1,1,0,0,0,0,0,0,0,0,1,1],
-    ],
-    [
-      [0,0,0,0,1,1,1,1,0,0,0,0],
-      [0,1,1,1,1,1,1,1,1,1,1,0],
-      [1,1,1,1,1,1,1,1,1,1,1,1],
-      [1,1,1,0,0,1,1,0,0,1,1,1],
-      [1,1,1,1,1,1,1,1,1,1,1,1],
-      [0,0,1,1,0,0,0,0,1,1,0,0],
-      [0,1,0,0,1,1,1,1,0,0,1,0],
-      [0,0,1,1,0,0,0,0,1,1,0,0],
-    ]
-  ],
-};
-
-const MYSTERY_SPRITE = [
-  [0,0,0,0,0,1,1,1,1,1,0,0,0,0,0],
-  [0,0,0,1,1,1,1,1,1,1,1,1,0,0,0],
-  [0,0,1,1,1,1,1,1,1,1,1,1,1,0,0],
-  [0,1,1,0,1,1,0,1,0,1,1,0,1,1,0],
-  [1,1,1,1,1,1,1,1,1,1,1,1,1,1,1],
-  [0,0,1,1,1,0,0,1,0,0,1,1,1,0,0],
-  [0,0,0,1,0,0,0,0,0,0,0,1,0,0,0],
-];
-
-const PLAYER_SPRITE = [
-  [0,0,0,0,0,0,1,0,0,0,0,0,0],
-  [0,0,0,0,0,1,1,1,0,0,0,0,0],
-  [0,0,0,0,0,1,1,1,0,0,0,0,0],
-  [0,1,1,1,1,1,1,1,1,1,1,1,0],
-  [1,1,1,1,1,1,1,1,1,1,1,1,1],
-  [1,1,1,1,1,1,1,1,1,1,1,1,1],
-  [1,1,1,1,1,1,1,1,1,1,1,1,1],
-];
-
 // Sound effects using Web Audio API
 class SoundManager {
   private ctx: AudioContext | null = null;
@@ -218,6 +91,113 @@ class SoundManager {
   }
 }
 
+// Pixel art patterns for aliens
+const ALIEN_SPRITES = {
+  squid: [
+    [
+      [0,0,0,0,1,1,1,1,0,0,0,0],
+      [0,1,1,1,1,1,1,1,1,1,1,0],
+      [1,1,1,1,1,1,1,1,1,1,1,1],
+      [1,1,1,0,0,1,1,0,0,1,1,1],
+      [1,1,1,1,1,1,1,1,1,1,1,1],
+      [0,0,0,1,1,0,0,1,1,0,0,0],
+      [0,0,1,1,0,1,1,0,1,1,0,0],
+      [1,1,0,0,0,0,0,0,0,0,1,1],
+    ],
+    [
+      [0,0,0,0,1,1,1,1,0,0,0,0],
+      [0,1,1,1,1,1,1,1,1,1,1,0],
+      [1,1,1,1,1,1,1,1,1,1,1,1],
+      [1,1,1,0,0,1,1,0,0,1,1,1],
+      [1,1,1,1,1,1,1,1,1,1,1,1],
+      [0,0,1,1,1,0,0,1,1,1,0,0],
+      [0,1,1,0,0,1,1,0,0,1,1,0],
+      [0,0,1,1,0,0,0,0,1,1,0,0],
+    ]
+  ],
+  crab: [
+    [
+      [0,0,1,0,0,0,0,0,1,0,0],
+      [0,0,0,1,0,0,0,1,0,0,0],
+      [0,0,1,1,1,1,1,1,1,0,0],
+      [0,1,1,0,1,1,1,0,1,1,0],
+      [1,1,1,1,1,1,1,1,1,1,1],
+      [1,0,1,1,1,1,1,1,1,0,1],
+      [1,0,1,0,0,0,0,0,1,0,1],
+      [0,0,0,1,1,0,1,1,0,0,0],
+    ],
+    [
+      [0,0,1,0,0,0,0,0,1,0,0],
+      [1,0,0,1,0,0,0,1,0,0,1],
+      [1,0,1,1,1,1,1,1,1,0,1],
+      [1,1,1,0,1,1,1,0,1,1,1],
+      [1,1,1,1,1,1,1,1,1,1,1],
+      [0,1,1,1,1,1,1,1,1,1,0],
+      [0,0,1,0,0,0,0,0,1,0,0],
+      [0,1,0,0,0,0,0,0,0,1,0],
+    ]
+  ],
+  octopus: [
+    [
+      [0,0,0,0,1,1,1,1,0,0,0,0],
+      [0,1,1,1,1,1,1,1,1,1,1,0],
+      [1,1,1,1,1,1,1,1,1,1,1,1],
+      [1,1,1,0,0,1,1,0,0,1,1,1],
+      [1,1,1,1,1,1,1,1,1,1,1,1],
+      [0,0,0,1,1,0,0,1,1,0,0,0],
+      [0,0,1,1,0,1,1,0,1,1,0,0],
+      [1,1,0,0,0,0,0,0,0,0,1,1],
+    ],
+    [
+      [0,0,0,0,1,1,1,1,0,0,0,0],
+      [0,1,1,1,1,1,1,1,1,1,1,0],
+      [1,1,1,1,1,1,1,1,1,1,1,1],
+      [1,1,1,0,0,1,1,0,0,1,1,1],
+      [1,1,1,1,1,1,1,1,1,1,1,1],
+      [0,0,1,1,0,0,0,0,1,1,0,0],
+      [0,1,0,0,1,1,1,1,0,0,1,0],
+      [0,0,1,1,0,0,0,0,1,1,0,0],
+    ]
+  ],
+};
+
+const MYSTERY_SPRITE = [
+  [0,0,0,0,0,1,1,1,1,1,0,0,0,0,0],
+  [0,0,0,1,1,1,1,1,1,1,1,1,0,0,0],
+  [0,0,1,1,1,1,1,1,1,1,1,1,1,0,0],
+  [0,1,1,0,1,1,0,1,0,1,1,0,1,1,0],
+  [1,1,1,1,1,1,1,1,1,1,1,1,1,1,1],
+  [0,0,1,1,1,0,0,1,0,0,1,1,1,0,0],
+  [0,0,0,1,0,0,0,0,0,0,0,1,0,0,0],
+];
+
+const PLAYER_SPRITE = [
+  [0,0,0,0,0,0,1,0,0,0,0,0,0],
+  [0,0,0,0,0,1,1,1,0,0,0,0,0],
+  [0,0,0,0,0,1,1,1,0,0,0,0,0],
+  [0,1,1,1,1,1,1,1,1,1,1,1,0],
+  [1,1,1,1,1,1,1,1,1,1,1,1,1],
+  [1,1,1,1,1,1,1,1,1,1,1,1,1],
+  [1,1,1,1,1,1,1,1,1,1,1,1,1],
+];
+
+// Colors
+const COLORS = {
+  background: '#000000',
+  player: '#00FF00',
+  alien1: '#FF4444',
+  alien2: '#FFFF00',
+  alien3: '#00FFFF',
+  bullet: '#FFFFFF',
+  alienBullet: '#FF6600',
+  shield: '#00FF00',
+  mysteryShip: '#FF00FF',
+  text: '#FFFFFF',
+  score: '#00FF00',
+  line: '#00FF00',
+  stars: '#333333',
+};
+
 interface Alien {
   x: number;
   y: number;
@@ -237,6 +217,8 @@ interface Bullet {
 interface Shield {
   x: number;
   y: number;
+  width: number;
+  height: number;
   pixels: boolean[][];
 }
 
@@ -252,6 +234,7 @@ interface Explosion {
   y: number;
   frame: number;
   maxFrames: number;
+  size: number;
 }
 
 interface ScorePopup {
@@ -262,13 +245,22 @@ interface ScorePopup {
   maxFrames: number;
 }
 
-type GameState = 'menu' | 'playing' | 'gameover' | 'victory' | 'paused';
+interface Star {
+  x: number;
+  y: number;
+  size: number;
+  speed: number;
+  brightness: number;
+}
+
+type GameState = 'menu' | 'playing' | 'gameover' | 'paused';
 
 function App() {
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const gameLoopRef = useRef<number>(0);
   const soundRef = useRef<SoundManager>(new SoundManager());
-  
+  const containerRef = useRef<HTMLDivElement>(null);
+
   const [gameState, setGameState] = useState<GameState>('menu');
   const [score, setScore] = useState(0);
   const [highScore, setHighScore] = useState(() => {
@@ -277,16 +269,40 @@ function App() {
   const [lives, setLives] = useState(3);
   const [level, setLevel] = useState(1);
 
-  // Game state refs (for animation loop)
+  // Dimensions ref - will be updated on resize
+  const dimsRef = useRef({
+    width: window.innerWidth,
+    height: window.innerHeight,
+    scale: 1,
+    playerWidth: 50,
+    playerHeight: 30,
+    playerSpeed: 7,
+    bulletSpeed: 9,
+    alienBulletSpeed: 4,
+    alienWidth: 40,
+    alienHeight: 32,
+    alienPadding: 16,
+    alienRows: 5,
+    alienCols: 11,
+    shieldCount: 4,
+    mysteryShipWidth: 55,
+    mysteryShipHeight: 22,
+    mysteryShipSpeed: 3,
+    spriteScale: 3,
+    hudHeight: 60,
+    footerHeight: 50,
+  });
+
+  // Game state refs
   const gameStateRef = useRef<GameState>('menu');
   const scoreRef = useRef(0);
   const livesRef = useRef(3);
   const levelRef = useRef(1);
-  const playerRef = useRef({ x: CANVAS_WIDTH / 2 - PLAYER_WIDTH / 2, y: CANVAS_HEIGHT - 60 });
+  const playerRef = useRef({ x: 0, y: 0 });
   const aliensRef = useRef<Alien[]>([]);
   const bulletsRef = useRef<Bullet[]>([]);
   const shieldsRef = useRef<Shield[]>([]);
-  const mysteryShipRef = useRef<MysteryShip>({ x: -MYSTERY_SHIP_WIDTH, y: 40, active: false, direction: 1 });
+  const mysteryShipRef = useRef<MysteryShip>({ x: -100, y: 40, active: false, direction: 1 });
   const explosionsRef = useRef<Explosion[]>([]);
   const scorePopupsRef = useRef<ScorePopup[]>([]);
   const keysRef = useRef<Set<string>>(new Set());
@@ -298,22 +314,78 @@ function App() {
   const animFrameRef = useRef(0);
   const playerInvincibleRef = useRef(0);
   const lastShootRef = useRef(0);
+  const starsRef = useRef<Star[]>([]);
+
+  // Calculate dimensions based on window size
+  const updateDimensions = useCallback(() => {
+    const w = window.innerWidth;
+    const h = window.innerHeight;
+    const scale = Math.min(w / 1200, h / 800);
+
+    dimsRef.current = {
+      width: w,
+      height: h,
+      scale: Math.max(scale, 0.5),
+      playerWidth: Math.max(40, 50 * scale),
+      playerHeight: Math.max(25, 30 * scale),
+      playerSpeed: Math.max(5, 7 * scale),
+      bulletSpeed: Math.max(7, 9 * scale),
+      alienBulletSpeed: Math.max(3, 4 * scale),
+      alienWidth: Math.max(30, 40 * scale),
+      alienHeight: Math.max(24, 32 * scale),
+      alienPadding: Math.max(10, 16 * scale),
+      alienRows: 5,
+      alienCols: 11,
+      shieldCount: 4,
+      mysteryShipWidth: Math.max(40, 55 * scale),
+      mysteryShipHeight: Math.max(16, 22 * scale),
+      mysteryShipSpeed: Math.max(2, 3 * scale),
+      spriteScale: Math.max(2, 3 * scale),
+      hudHeight: Math.max(45, 60 * scale),
+      footerHeight: Math.max(40, 50 * scale),
+    };
+
+    // Update player position
+    const d = dimsRef.current;
+    playerRef.current = {
+      x: w / 2 - d.playerWidth / 2,
+      y: h - d.footerHeight - d.playerHeight - 15,
+    };
+
+    // Init stars
+    if (starsRef.current.length === 0) {
+      starsRef.current = [];
+      for (let i = 0; i < 100; i++) {
+        starsRef.current.push({
+          x: Math.random() * w,
+          y: Math.random() * h,
+          size: Math.random() * 2 + 0.5,
+          speed: Math.random() * 0.3 + 0.1,
+          brightness: Math.random(),
+        });
+      }
+    }
+  }, []);
 
   const initAliens = useCallback((lvl: number) => {
+    const d = dimsRef.current;
     const aliens: Alien[] = [];
-    const startX = 80;
-    const startY = 80 + Math.min((lvl - 1) * 10, 40);
     
-    for (let row = 0; row < ALIEN_ROWS; row++) {
-      for (let col = 0; col < ALIEN_COLS; col++) {
+    // Calculate total width of alien formation
+    const totalWidth = d.alienCols * (d.alienWidth + d.alienPadding) - d.alienPadding;
+    const startX = (d.width - totalWidth) / 2;
+    const startY = d.hudHeight + 30 + Math.min((lvl - 1) * 10, 40);
+
+    for (let row = 0; row < d.alienRows; row++) {
+      for (let col = 0; col < d.alienCols; col++) {
         let type: 'squid' | 'crab' | 'octopus';
         if (row === 0) type = 'squid';
         else if (row <= 2) type = 'crab';
         else type = 'octopus';
-        
+
         aliens.push({
-          x: startX + col * (ALIEN_WIDTH + ALIEN_PADDING),
-          y: startY + row * (ALIEN_HEIGHT + ALIEN_PADDING),
+          x: startX + col * (d.alienWidth + d.alienPadding),
+          y: startY + row * (d.alienHeight + d.alienPadding),
           type,
           alive: true,
           row,
@@ -325,42 +397,44 @@ function App() {
   }, []);
 
   const initShields = useCallback(() => {
+    const d = dimsRef.current;
     const shields: Shield[] = [];
-    const shieldWidth = 44;
-    const shieldHeight = 32;
-    const spacing = (CANVAS_WIDTH - SHIELD_COUNT * shieldWidth) / (SHIELD_COUNT + 1);
-    
-    for (let i = 0; i < SHIELD_COUNT; i++) {
+    const shieldWidth = Math.max(60, 80 * d.scale);
+    const shieldHeight = Math.max(45, 55 * d.scale);
+    const totalWidth = d.shieldCount * shieldWidth;
+    const spacing = (d.width - totalWidth) / (d.shieldCount + 1);
+
+    for (let i = 0; i < d.shieldCount; i++) {
       const pixels: boolean[][] = [];
-      // Create shield pattern
-      for (let py = 0; py < shieldHeight; py++) {
+      const pixelSize = 3;
+      const cols = Math.floor(shieldWidth / pixelSize);
+      const rows = Math.floor(shieldHeight / pixelSize);
+
+      for (let py = 0; py < rows; py++) {
         pixels[py] = [];
-        for (let px = 0; px < shieldWidth; px++) {
-          // Shield shape - arch
-          const isTop = py < 10;
-          const isMiddle = py >= 10 && py < 24;
-          const isBottom = py >= 24;
-          
-          if (isTop) {
+        for (let px = 0; px < cols; px++) {
+          const center = cols / 2;
+          const dist = Math.abs(px - center);
+          const normalizedY = py / rows;
+
+          if (normalizedY < 0.3) {
             // Rounded top
-            const center = shieldWidth / 2;
-            const dist = Math.abs(px - center);
-            pixels[py][px] = dist < (shieldWidth / 2 - py * 0.3);
-          } else if (isMiddle) {
-            // Full width with notch at bottom
+            pixels[py][px] = dist < (cols / 2 - py * 0.5);
+          } else if (normalizedY < 0.75) {
+            // Full body
             pixels[py][px] = true;
           } else {
-            // Bottom with notch in middle
-            const center = shieldWidth / 2;
-            const dist = Math.abs(px - center);
-            pixels[py][px] = dist > 7;
+            // Bottom with notch
+            pixels[py][px] = dist > cols * 0.15;
           }
         }
       }
-      
+
       shields.push({
         x: spacing + i * (shieldWidth + spacing),
-        y: CANVAS_HEIGHT - 150,
+        y: d.height - d.footerHeight - shieldHeight - 80 * d.scale,
+        width: shieldWidth,
+        height: shieldHeight,
         pixels,
       });
     }
@@ -369,18 +443,20 @@ function App() {
 
   const startGame = useCallback(() => {
     soundRef.current.init();
+    updateDimensions();
     scoreRef.current = 0;
     livesRef.current = 3;
     levelRef.current = 1;
     setScore(0);
     setLives(3);
     setLevel(1);
-    
-    playerRef.current = { x: CANVAS_WIDTH / 2 - PLAYER_WIDTH / 2, y: CANVAS_HEIGHT - 60 };
+
+    const d = dimsRef.current;
+    playerRef.current = { x: d.width / 2 - d.playerWidth / 2, y: d.height - d.footerHeight - d.playerHeight - 15 };
     aliensRef.current = initAliens(1);
     bulletsRef.current = [];
     shieldsRef.current = initShields();
-    mysteryShipRef.current = { x: -MYSTERY_SHIP_WIDTH, y: 40, active: false, direction: 1 };
+    mysteryShipRef.current = { x: -d.mysteryShipWidth, y: d.hudHeight * 0.5, active: false, direction: 1 };
     explosionsRef.current = [];
     scorePopupsRef.current = [];
     alienDirectionRef.current = 1;
@@ -391,29 +467,30 @@ function App() {
     animFrameRef.current = 0;
     playerInvincibleRef.current = 0;
     lastShootRef.current = 0;
-    
+
     gameStateRef.current = 'playing';
     setGameState('playing');
-  }, [initAliens, initShields]);
+  }, [initAliens, initShields, updateDimensions]);
 
   const nextLevel = useCallback(() => {
     levelRef.current += 1;
     setLevel(levelRef.current);
-    
+    const d = dimsRef.current;
+
     aliensRef.current = initAliens(levelRef.current);
     bulletsRef.current = [];
     shieldsRef.current = initShields();
-    mysteryShipRef.current = { x: -MYSTERY_SHIP_WIDTH, y: 40, active: false, direction: 1 };
+    mysteryShipRef.current = { x: -d.mysteryShipWidth, y: d.hudHeight * 0.5, active: false, direction: 1 };
     alienDirectionRef.current = 1;
     alienMoveTimerRef.current = 0;
     alienMoveIntervalRef.current = Math.max(15, 45 - (levelRef.current - 1) * 5);
     alienShootTimerRef.current = 0;
     mysteryTimerRef.current = 0;
-    playerRef.current = { x: CANVAS_WIDTH / 2 - PLAYER_WIDTH / 2, y: CANVAS_HEIGHT - 60 };
+    playerRef.current = { x: d.width / 2 - d.playerWidth / 2, y: d.height - d.footerHeight - d.playerHeight - 15 };
     playerInvincibleRef.current = 60;
   }, [initAliens, initShields]);
 
-  const drawSprite = useCallback((ctx: CanvasRenderingContext2D, sprite: number[][], x: number, y: number, color: string, scale: number = 2) => {
+  const drawSprite = useCallback((ctx: CanvasRenderingContext2D, sprite: number[][], x: number, y: number, color: string, scale: number) => {
     ctx.fillStyle = color;
     for (let row = 0; row < sprite.length; row++) {
       for (let col = 0; col < sprite[row].length; col++) {
@@ -429,21 +506,34 @@ function App() {
   }, []);
 
   const damageShield = useCallback((shield: Shield, bulletX: number, bulletY: number) => {
-    const pixelSize = 2;
+    const pixelSize = 3;
     const localX = Math.floor((bulletX - shield.x) / pixelSize);
     const localY = Math.floor((bulletY - shield.y) / pixelSize);
-    
-    // Damage area around impact
-    for (let dy = -2; dy <= 2; dy++) {
-      for (let dx = -2; dx <= 2; dx++) {
+
+    for (let dy = -3; dy <= 3; dy++) {
+      for (let dx = -3; dx <= 3; dx++) {
         const px = localX + dx;
         const py = localY + dy;
         if (py >= 0 && py < shield.pixels.length && px >= 0 && px < shield.pixels[0].length) {
-          if (Math.random() > 0.3) {
+          if (Math.random() > 0.25) {
             shield.pixels[py][px] = false;
           }
         }
       }
+    }
+  }, []);
+
+  const drawStars = useCallback((ctx: CanvasRenderingContext2D) => {
+    const d = dimsRef.current;
+    for (const star of starsRef.current) {
+      star.y += star.speed;
+      if (star.y > d.height) {
+        star.y = 0;
+        star.x = Math.random() * d.width;
+      }
+      const alpha = 0.3 + star.brightness * 0.5 + Math.sin(animFrameRef.current * 0.02 + star.x) * 0.2;
+      ctx.fillStyle = `rgba(255, 255, 255, ${Math.max(0.1, alpha)})`;
+      ctx.fillRect(star.x, star.y, star.size, star.size);
     }
   }, []);
 
@@ -452,18 +542,21 @@ function App() {
     if (!canvas) return;
     const ctx = canvas.getContext('2d');
     if (!ctx) return;
+    const d = dimsRef.current;
 
     // Clear
     ctx.fillStyle = COLORS.background;
-    ctx.fillRect(0, 0, CANVAS_WIDTH, CANVAS_HEIGHT);
+    ctx.fillRect(0, 0, d.width, d.height);
+
+    // Draw stars always
+    drawStars(ctx);
 
     if (gameStateRef.current !== 'playing') {
       if (gameStateRef.current === 'menu') {
         drawMenuScreen(ctx);
       } else if (gameStateRef.current === 'gameover') {
+        drawGameScreen(ctx);
         drawGameOverScreen(ctx);
-      } else if (gameStateRef.current === 'victory') {
-        drawVictoryScreen(ctx);
       } else if (gameStateRef.current === 'paused') {
         drawGameScreen(ctx);
         drawPauseOverlay(ctx);
@@ -473,23 +566,23 @@ function App() {
     }
 
     animFrameRef.current++;
-    
+
     // Handle input
     const keys = keysRef.current;
     if (keys.has('ArrowLeft') || keys.has('a')) {
-      playerRef.current.x = Math.max(10, playerRef.current.x - PLAYER_SPEED);
+      playerRef.current.x = Math.max(10, playerRef.current.x - d.playerSpeed);
     }
     if (keys.has('ArrowRight') || keys.has('d')) {
-      playerRef.current.x = Math.min(CANVAS_WIDTH - PLAYER_WIDTH - 10, playerRef.current.x + PLAYER_SPEED);
+      playerRef.current.x = Math.min(d.width - d.playerWidth - 10, playerRef.current.x + d.playerSpeed);
     }
     if (keys.has(' ') || keys.has('ArrowUp')) {
       const now = Date.now();
-      if (now - lastShootRef.current > 300) {
+      if (now - lastShootRef.current > 280) {
         lastShootRef.current = now;
         bulletsRef.current.push({
-          x: playerRef.current.x + PLAYER_WIDTH / 2 - 2,
+          x: playerRef.current.x + d.playerWidth / 2 - 2,
           y: playerRef.current.y - 5,
-          speed: -BULLET_SPEED,
+          speed: -d.bulletSpeed,
           isPlayer: true,
         });
         soundRef.current.playShoot();
@@ -504,29 +597,28 @@ function App() {
     // Update aliens movement
     alienMoveTimerRef.current++;
     const aliveAliens = aliensRef.current.filter(a => a.alive);
-    const currentInterval = Math.max(5, alienMoveIntervalRef.current - Math.floor((55 - aliveAliens.length) * 0.7));
-    
+    const currentInterval = Math.max(4, alienMoveIntervalRef.current - Math.floor((55 - aliveAliens.length) * 0.7));
+
     if (alienMoveTimerRef.current >= currentInterval) {
       alienMoveTimerRef.current = 0;
       soundRef.current.playAlienMove();
-      
+
       let shouldDrop = false;
-      const moveAmount = 8 * alienDirectionRef.current;
-      
-      // Check if any alien hits the edge
+      const moveAmount = (8 + d.scale * 2) * alienDirectionRef.current;
+
       for (const alien of aliveAliens) {
-        if ((alienDirectionRef.current > 0 && alien.x + ALIEN_WIDTH + moveAmount > CANVAS_WIDTH - 20) ||
+        if ((alienDirectionRef.current > 0 && alien.x + d.alienWidth + moveAmount > d.width - 20) ||
             (alienDirectionRef.current < 0 && alien.x + moveAmount < 20)) {
           shouldDrop = true;
           break;
         }
       }
-      
+
       if (shouldDrop) {
         alienDirectionRef.current *= -1;
         for (const alien of aliensRef.current) {
           if (alien.alive) {
-            alien.y += 12;
+            alien.y += 12 + d.scale * 3;
           }
         }
       } else {
@@ -536,10 +628,10 @@ function App() {
           }
         }
       }
-      
-      // Check if aliens reached bottom
+
+      // Check if aliens reached player
       for (const alien of aliveAliens) {
-        if (alien.y + ALIEN_HEIGHT >= playerRef.current.y) {
+        if (alien.y + d.alienHeight >= playerRef.current.y) {
           gameStateRef.current = 'gameover';
           setGameState('gameover');
           if (scoreRef.current > highScore) {
@@ -553,13 +645,12 @@ function App() {
 
     // Alien shooting
     alienShootTimerRef.current++;
-    const shootInterval = Math.max(20, 60 - levelRef.current * 5);
+    const shootInterval = Math.max(18, 55 - levelRef.current * 5);
     if (alienShootTimerRef.current >= shootInterval && aliveAliens.length > 0) {
       alienShootTimerRef.current = 0;
-      
-      // Find bottom-most aliens in each column
+
       const bottomAliens: Alien[] = [];
-      for (let col = 0; col < ALIEN_COLS; col++) {
+      for (let col = 0; col < d.alienCols; col++) {
         let bottom: Alien | null = null;
         for (const alien of aliveAliens) {
           if (alien.col === col && (!bottom || alien.row > bottom.row)) {
@@ -568,13 +659,13 @@ function App() {
         }
         if (bottom) bottomAliens.push(bottom);
       }
-      
+
       if (bottomAliens.length > 0) {
         const shooter = bottomAliens[Math.floor(Math.random() * bottomAliens.length)];
         bulletsRef.current.push({
-          x: shooter.x + ALIEN_WIDTH / 2 - 2,
-          y: shooter.y + ALIEN_HEIGHT,
-          speed: ALIEN_BULLET_SPEED + levelRef.current * 0.3,
+          x: shooter.x + d.alienWidth / 2 - 2,
+          y: shooter.y + d.alienHeight,
+          speed: d.alienBulletSpeed + levelRef.current * 0.3,
           isPlayer: false,
         });
       }
@@ -582,17 +673,18 @@ function App() {
 
     // Mystery ship
     mysteryTimerRef.current++;
-    if (!mysteryShipRef.current.active && mysteryTimerRef.current > 600 + Math.random() * 400) {
+    if (!mysteryShipRef.current.active && mysteryTimerRef.current > 500 + Math.random() * 400) {
       mysteryTimerRef.current = 0;
       mysteryShipRef.current.active = true;
       mysteryShipRef.current.direction = Math.random() > 0.5 ? 1 : -1;
-      mysteryShipRef.current.x = mysteryShipRef.current.direction > 0 ? -MYSTERY_SHIP_WIDTH : CANVAS_WIDTH;
+      mysteryShipRef.current.x = mysteryShipRef.current.direction > 0 ? -d.mysteryShipWidth : d.width;
+      mysteryShipRef.current.y = d.hudHeight * 0.6;
       soundRef.current.playMystery();
     }
-    
+
     if (mysteryShipRef.current.active) {
-      mysteryShipRef.current.x += MYSTERY_SHIP_SPEED * mysteryShipRef.current.direction;
-      if (mysteryShipRef.current.x > CANVAS_WIDTH + 50 || mysteryShipRef.current.x < -MYSTERY_SHIP_WIDTH - 50) {
+      mysteryShipRef.current.x += d.mysteryShipSpeed * mysteryShipRef.current.direction;
+      if (mysteryShipRef.current.x > d.width + 60 || mysteryShipRef.current.x < -d.mysteryShipWidth - 60) {
         mysteryShipRef.current.active = false;
       }
     }
@@ -600,50 +692,50 @@ function App() {
     // Update bullets
     bulletsRef.current = bulletsRef.current.filter(bullet => {
       bullet.y += bullet.speed;
-      return bullet.y > -10 && bullet.y < CANVAS_HEIGHT + 10;
+      return bullet.y > -20 && bullet.y < d.height + 20;
     });
 
     // Check bullet-alien collisions
     bulletsRef.current = bulletsRef.current.filter(bullet => {
       if (!bullet.isPlayer) return true;
-      
+
       for (const alien of aliensRef.current) {
         if (!alien.alive) continue;
-        if (checkCollision(bullet.x, bullet.y, 4, 8, alien.x, alien.y, ALIEN_WIDTH, ALIEN_HEIGHT)) {
+        if (checkCollision(bullet.x, bullet.y, 4, 10, alien.x, alien.y, d.alienWidth, d.alienHeight)) {
           alien.alive = false;
           let points = 0;
           if (alien.type === 'squid') points = 30;
           else if (alien.type === 'crab') points = 20;
           else points = 10;
-          
+
           scoreRef.current += points;
           setScore(scoreRef.current);
-          
-          explosionsRef.current.push({ x: alien.x, y: alien.y, frame: 0, maxFrames: 15 });
-          scorePopupsRef.current.push({ x: alien.x, y: alien.y, score: points, frame: 0, maxFrames: 40 });
+
+          explosionsRef.current.push({ x: alien.x, y: alien.y, frame: 0, maxFrames: 18, size: d.alienWidth });
+          scorePopupsRef.current.push({ x: alien.x + d.alienWidth / 2, y: alien.y, score: points, frame: 0, maxFrames: 45 });
           soundRef.current.playExplosion();
           return false;
         }
       }
-      
+
       // Check mystery ship collision
       if (mysteryShipRef.current.active) {
-        if (checkCollision(bullet.x, bullet.y, 4, 8, mysteryShipRef.current.x, mysteryShipRef.current.y, MYSTERY_SHIP_WIDTH, MYSTERY_SHIP_HEIGHT)) {
+        if (checkCollision(bullet.x, bullet.y, 4, 10, mysteryShipRef.current.x, mysteryShipRef.current.y, d.mysteryShipWidth, d.mysteryShipHeight)) {
           const mysteryPoints = [50, 100, 150, 200, 300][Math.floor(Math.random() * 5)];
           scoreRef.current += mysteryPoints;
           setScore(scoreRef.current);
-          explosionsRef.current.push({ x: mysteryShipRef.current.x, y: mysteryShipRef.current.y, frame: 0, maxFrames: 20 });
-          scorePopupsRef.current.push({ x: mysteryShipRef.current.x, y: mysteryShipRef.current.y, score: mysteryPoints, frame: 0, maxFrames: 50 });
+          explosionsRef.current.push({ x: mysteryShipRef.current.x, y: mysteryShipRef.current.y, frame: 0, maxFrames: 25, size: d.mysteryShipWidth });
+          scorePopupsRef.current.push({ x: mysteryShipRef.current.x + d.mysteryShipWidth / 2, y: mysteryShipRef.current.y, score: mysteryPoints, frame: 0, maxFrames: 55 });
           mysteryShipRef.current.active = false;
           soundRef.current.playExplosion();
           return false;
         }
       }
-      
+
       // Check shield collision
       for (const shield of shieldsRef.current) {
-        if (bullet.x >= shield.x && bullet.x <= shield.x + 44 && bullet.y >= shield.y && bullet.y <= shield.y + 32) {
-          const pixelSize = 2;
+        if (bullet.x >= shield.x && bullet.x <= shield.x + shield.width && bullet.y >= shield.y && bullet.y <= shield.y + shield.height) {
+          const pixelSize = 3;
           const localX = Math.floor((bullet.x - shield.x) / pixelSize);
           const localY = Math.floor((bullet.y - shield.y) / pixelSize);
           if (localY >= 0 && localY < shield.pixels.length && localX >= 0 && localX < shield.pixels[0].length) {
@@ -654,22 +746,21 @@ function App() {
           }
         }
       }
-      
+
       return true;
     });
 
     // Check alien bullet - player/shield collision
     bulletsRef.current = bulletsRef.current.filter(bullet => {
       if (bullet.isPlayer) return true;
-      
-      // Check player collision
+
       if (playerInvincibleRef.current <= 0) {
-        if (checkCollision(bullet.x, bullet.y, 4, 8, playerRef.current.x, playerRef.current.y, PLAYER_WIDTH, PLAYER_HEIGHT)) {
+        if (checkCollision(bullet.x, bullet.y, 4, 10, playerRef.current.x, playerRef.current.y, d.playerWidth, d.playerHeight)) {
           livesRef.current--;
           setLives(livesRef.current);
-          explosionsRef.current.push({ x: playerRef.current.x, y: playerRef.current.y, frame: 0, maxFrames: 30 });
+          explosionsRef.current.push({ x: playerRef.current.x, y: playerRef.current.y, frame: 0, maxFrames: 35, size: d.playerWidth });
           soundRef.current.playPlayerDeath();
-          
+
           if (livesRef.current <= 0) {
             gameStateRef.current = 'gameover';
             setGameState('gameover');
@@ -679,16 +770,15 @@ function App() {
             }
           } else {
             playerInvincibleRef.current = 120;
-            playerRef.current.x = CANVAS_WIDTH / 2 - PLAYER_WIDTH / 2;
+            playerRef.current.x = d.width / 2 - d.playerWidth / 2;
           }
           return false;
         }
       }
-      
-      // Check shield collision
+
       for (const shield of shieldsRef.current) {
-        if (bullet.x >= shield.x && bullet.x <= shield.x + 44 && bullet.y >= shield.y && bullet.y <= shield.y + 32) {
-          const pixelSize = 2;
+        if (bullet.x >= shield.x && bullet.x <= shield.x + shield.width && bullet.y >= shield.y && bullet.y <= shield.y + shield.height) {
+          const pixelSize = 3;
           const localX = Math.floor((bullet.x - shield.x) / pixelSize);
           const localY = Math.floor((bullet.y - shield.y) / pixelSize);
           if (localY >= 0 && localY < shield.pixels.length && localX >= 0 && localX < shield.pixels[0].length) {
@@ -699,21 +789,19 @@ function App() {
           }
         }
       }
-      
+
       return true;
     });
 
-    // Check alien-shield collision (aliens destroy shields when passing through)
+    // Aliens destroy shields when passing through
     for (const alien of aliveAliens) {
       for (const shield of shieldsRef.current) {
-        if (checkCollision(alien.x, alien.y, ALIEN_WIDTH, ALIEN_HEIGHT, shield.x, shield.y, 44, 32)) {
-          // Destroy shield pixels in alien's path
-          const pixelSize = 2;
+        if (checkCollision(alien.x, alien.y, d.alienWidth, d.alienHeight, shield.x, shield.y, shield.width, shield.height)) {
           for (let py = 0; py < shield.pixels.length; py++) {
             for (let px = 0; px < shield.pixels[0].length; px++) {
-              const worldX = shield.x + px * pixelSize;
-              const worldY = shield.y + py * pixelSize;
-              if (checkCollision(alien.x, alien.y, ALIEN_WIDTH, ALIEN_HEIGHT, worldX, worldY, pixelSize, pixelSize)) {
+              const worldX = shield.x + px * 3;
+              const worldY = shield.y + py * 3;
+              if (checkCollision(alien.x, alien.y, d.alienWidth, d.alienHeight, worldX, worldY, 3, 3)) {
                 shield.pixels[py][px] = false;
               }
             }
@@ -731,7 +819,7 @@ function App() {
     // Update score popups
     scorePopupsRef.current = scorePopupsRef.current.filter(popup => {
       popup.frame++;
-      popup.y -= 0.5;
+      popup.y -= 0.7;
       return popup.frame < popup.maxFrames;
     });
 
@@ -744,21 +832,23 @@ function App() {
     drawGameScreen(ctx);
 
     gameLoopRef.current = requestAnimationFrame(gameLoop);
-  }, [highScore, initAliens, initShields, nextLevel, checkCollision, damageShield, drawSprite]);
+  }, [highScore, initAliens, initShields, nextLevel, checkCollision, damageShield, drawSprite, drawStars]);
 
   const drawGameScreen = (ctx: CanvasRenderingContext2D) => {
-    // Draw top line
+    const d = dimsRef.current;
+
+    // Draw HUD line
     ctx.strokeStyle = COLORS.line;
-    ctx.lineWidth = 1;
+    ctx.lineWidth = 2;
     ctx.beginPath();
-    ctx.moveTo(0, CANVAS_HEIGHT - 80);
-    ctx.lineTo(CANVAS_WIDTH, CANVAS_HEIGHT - 80);
+    ctx.moveTo(0, d.hudHeight);
+    ctx.lineTo(d.width, d.hudHeight);
     ctx.stroke();
 
     // Draw bottom line
     ctx.beginPath();
-    ctx.moveTo(0, CANVAS_HEIGHT - 30);
-    ctx.lineTo(CANVAS_WIDTH, CANVAS_HEIGHT - 30);
+    ctx.moveTo(0, d.height - d.footerHeight);
+    ctx.lineTo(d.width, d.height - d.footerHeight);
     ctx.stroke();
 
     // Draw aliens
@@ -767,7 +857,7 @@ function App() {
       if (!alien.alive) continue;
       let sprite: number[][];
       let color: string;
-      
+
       if (alien.type === 'squid') {
         sprite = ALIEN_SPRITES.squid[frame];
         color = COLORS.alien1;
@@ -778,23 +868,33 @@ function App() {
         sprite = ALIEN_SPRITES.octopus[frame];
         color = COLORS.alien3;
       }
-      
-      drawSprite(ctx, sprite, alien.x, alien.y, color, 2.5);
+
+      drawSprite(ctx, sprite, alien.x, alien.y, color, d.spriteScale);
     }
 
     // Draw mystery ship
     if (mysteryShipRef.current.active) {
-      drawSprite(ctx, MYSTERY_SPRITE, mysteryShipRef.current.x, mysteryShipRef.current.y, COLORS.mysteryShip, 2.5);
+      // Glow effect
+      const glowAlpha = 0.3 + Math.sin(animFrameRef.current * 0.1) * 0.2;
+      ctx.save();
+      ctx.shadowColor = COLORS.mysteryShip;
+      ctx.shadowBlur = 15;
+      drawSprite(ctx, MYSTERY_SPRITE, mysteryShipRef.current.x, mysteryShipRef.current.y, COLORS.mysteryShip, d.spriteScale);
+      ctx.restore();
     }
 
     // Draw player
     if (playerInvincibleRef.current <= 0 || Math.floor(animFrameRef.current / 4) % 2 === 0) {
-      drawSprite(ctx, PLAYER_SPRITE, playerRef.current.x, playerRef.current.y, COLORS.player, 3);
+      ctx.save();
+      ctx.shadowColor = COLORS.player;
+      ctx.shadowBlur = 8;
+      drawSprite(ctx, PLAYER_SPRITE, playerRef.current.x, playerRef.current.y, COLORS.player, d.playerWidth / 13);
+      ctx.restore();
     }
 
     // Draw shields
     for (const shield of shieldsRef.current) {
-      const pixelSize = 2;
+      const pixelSize = 3;
       ctx.fillStyle = COLORS.shield;
       for (let py = 0; py < shield.pixels.length; py++) {
         for (let px = 0; px < shield.pixels[0].length; px++) {
@@ -808,28 +908,50 @@ function App() {
     // Draw bullets
     for (const bullet of bulletsRef.current) {
       if (bullet.isPlayer) {
+        ctx.save();
+        ctx.shadowColor = '#FFFFFF';
+        ctx.shadowBlur = 5;
         ctx.fillStyle = COLORS.bullet;
-        ctx.fillRect(bullet.x, bullet.y, 3, 10);
+        ctx.fillRect(bullet.x, bullet.y, 3, 12);
+        ctx.restore();
       } else {
-        // Zigzag alien bullet
         ctx.fillStyle = COLORS.alienBullet;
-        const zigzag = Math.sin(bullet.y * 0.3) * 2;
-        ctx.fillRect(bullet.x + zigzag, bullet.y, 3, 8);
+        const zigzag = Math.sin(bullet.y * 0.2) * 3;
+        ctx.fillRect(bullet.x + zigzag, bullet.y, 3, 10);
+        // Lightning effect
+        ctx.fillStyle = '#FFAA00';
+        ctx.fillRect(bullet.x + zigzag + 1, bullet.y + 2, 1, 6);
       }
     }
 
     // Draw explosions
     for (const exp of explosionsRef.current) {
       const progress = exp.frame / exp.maxFrames;
-      const size = 15 + progress * 20;
+      const size = exp.size * (0.5 + progress * 1.5);
       const alpha = 1 - progress;
-      
+
       ctx.save();
       ctx.globalAlpha = alpha;
+
+      // Outer explosion
+      ctx.fillStyle = '#FF4400';
+      ctx.fillRect(exp.x + exp.size / 2 - size / 2, exp.y + exp.size / 2 - size / 2, size, size);
+
+      // Inner explosion
       ctx.fillStyle = '#FFFF00';
-      ctx.fillRect(exp.x + ALIEN_WIDTH/2 - size/2, exp.y + ALIEN_HEIGHT/2 - size/2, size, size);
-      ctx.fillStyle = '#FF6600';
-      ctx.fillRect(exp.x + ALIEN_WIDTH/2 - size/3, exp.y + ALIEN_HEIGHT/2 - size/3, size*0.66, size*0.66);
+      const innerSize = size * 0.6;
+      ctx.fillRect(exp.x + exp.size / 2 - innerSize / 2, exp.y + exp.size / 2 - innerSize / 2, innerSize, innerSize);
+
+      // Particles
+      for (let i = 0; i < 6; i++) {
+        const angle = (i / 6) * Math.PI * 2 + progress * 2;
+        const dist = size * 0.7 * progress;
+        const px = exp.x + exp.size / 2 + Math.cos(angle) * dist;
+        const py = exp.y + exp.size / 2 + Math.sin(angle) * dist;
+        ctx.fillStyle = '#FFFFFF';
+        ctx.fillRect(px - 2, py - 2, 4, 4);
+      }
+
       ctx.restore();
     }
 
@@ -839,146 +961,222 @@ function App() {
       ctx.save();
       ctx.globalAlpha = alpha;
       ctx.fillStyle = '#FFFFFF';
-      ctx.font = '12px monospace';
-      ctx.fillText(popup.score.toString(), popup.x + 10, popup.y);
+      ctx.font = `bold ${Math.max(14, 16 * d.scale)}px monospace`;
+      ctx.textAlign = 'center';
+      ctx.fillText(`+${popup.score}`, popup.x, popup.y);
       ctx.restore();
     }
 
     // Draw HUD
+    const hudFontSize = Math.max(16, 20 * d.scale);
     ctx.fillStyle = COLORS.score;
-    ctx.font = '16px monospace';
-    ctx.fillText(`SCORE: ${scoreRef.current}`, 20, 25);
-    ctx.fillText(`HIGH SCORE: ${Math.max(highScore, scoreRef.current)}`, CANVAS_WIDTH / 2 - 80, 25);
-    ctx.fillText(`LEVEL: ${levelRef.current}`, CANVAS_WIDTH - 140, 25);
-
-    // Draw lives
+    ctx.font = `bold ${hudFontSize}px monospace`;
+    ctx.textAlign = 'left';
+    ctx.fillText(`SCORE`, 20, 25);
     ctx.fillStyle = COLORS.text;
-    ctx.fillText(`LIVES:`, 20, CANVAS_HEIGHT - 12);
-    for (let i = 0; i < livesRef.current - 1; i++) {
-      drawSprite(ctx, PLAYER_SPRITE, 100 + i * 40, CANVAS_HEIGHT - 25, COLORS.player, 2);
+    ctx.fillText(`${scoreRef.current}`, 20, 25 + hudFontSize);
+
+    ctx.textAlign = 'center';
+    ctx.fillStyle = COLORS.score;
+    ctx.fillText(`HIGH SCORE`, d.width / 2, 25);
+    ctx.fillStyle = COLORS.text;
+    ctx.fillText(`${Math.max(highScore, scoreRef.current)}`, d.width / 2, 25 + hudFontSize);
+
+    ctx.textAlign = 'right';
+    ctx.fillStyle = COLORS.score;
+    ctx.fillText(`LEVEL ${levelRef.current}`, d.width - 20, 25);
+
+    // Draw lives in footer
+    ctx.textAlign = 'left';
+    ctx.fillStyle = COLORS.text;
+    ctx.font = `${Math.max(14, 16 * d.scale)}px monospace`;
+    ctx.fillText('LIVES:', 20, d.height - d.footerHeight / 2 + 5);
+    for (let i = 0; i < livesRef.current; i++) {
+      drawSprite(ctx, PLAYER_SPRITE, 120 + i * (d.playerWidth * 0.8), d.height - d.footerHeight / 2 - 8, COLORS.player, d.playerWidth * 0.8 / 13);
     }
+
+    ctx.textAlign = 'left';
   };
 
   const drawMenuScreen = (ctx: CanvasRenderingContext2D) => {
-    // Title
+    const d = dimsRef.current;
+    const centerX = d.width / 2;
+
+    // Title with glow
+    ctx.save();
+    ctx.shadowColor = '#00FF00';
+    ctx.shadowBlur = 20;
     ctx.fillStyle = COLORS.text;
-    ctx.font = 'bold 52px monospace';
+    ctx.font = `bold ${Math.max(40, 64 * d.scale)}px monospace`;
     ctx.textAlign = 'center';
-    ctx.fillText('MARCIANITOS', CANVAS_WIDTH / 2, 130);
-    
+    ctx.fillText('MARCIANITOS', centerX, d.height * 0.18);
+    ctx.restore();
+
     // Author
-    ctx.font = 'bold 22px monospace';
+    ctx.font = `bold ${Math.max(18, 26 * d.scale)}px monospace`;
     ctx.fillStyle = '#00FF00';
-    ctx.fillText('Francisco Rodrigo', CANVAS_WIDTH / 2, 165);
-    
+    ctx.fillText('Francisco Rodrigo', centerX, d.height * 0.25);
+
     // Decorative line
     ctx.strokeStyle = '#00FF00';
-    ctx.lineWidth = 1;
+    ctx.lineWidth = 2;
     ctx.beginPath();
-    ctx.moveTo(CANVAS_WIDTH / 2 - 160, 178);
-    ctx.lineTo(CANVAS_WIDTH / 2 + 160, 178);
+    ctx.moveTo(centerX - 200 * d.scale, d.height * 0.28);
+    ctx.lineTo(centerX + 200 * d.scale, d.height * 0.28);
     ctx.stroke();
-    
-    // Draw sample aliens with points
-    ctx.font = '18px monospace';
-    
-    drawSprite(ctx, MYSTERY_SPRITE, CANVAS_WIDTH / 2 - 80, 200, COLORS.mysteryShip, 2.5);
+
+    // Alien table
+    const tableStartY = d.height * 0.33;
+    const rowSpacing = Math.max(50, 65 * d.scale);
+    const fontSize = Math.max(16, 20 * d.scale);
+    ctx.font = `${fontSize}px monospace`;
+
+    // Mystery ship
+    drawSprite(ctx, MYSTERY_SPRITE, centerX - 120 * d.scale, tableStartY, COLORS.mysteryShip, d.spriteScale);
     ctx.fillStyle = COLORS.text;
-    ctx.fillText('= ? MYSTERY', CANVAS_WIDTH / 2 + 20, 215);
-    
-    drawSprite(ctx, ALIEN_SPRITES.squid[0], CANVAS_WIDTH / 2 - 80, 250, COLORS.alien1, 2.5);
+    ctx.textAlign = 'left';
+    ctx.fillText('= ? MYSTERY', centerX - 40 * d.scale, tableStartY + 15 * d.scale);
+
+    // Squid
+    drawSprite(ctx, ALIEN_SPRITES.squid[0], centerX - 120 * d.scale, tableStartY + rowSpacing, COLORS.alien1, d.spriteScale);
     ctx.fillStyle = COLORS.text;
-    ctx.fillText('= 30 POINTS', CANVAS_WIDTH / 2 + 20, 265);
-    
-    drawSprite(ctx, ALIEN_SPRITES.crab[0], CANVAS_WIDTH / 2 - 80, 300, COLORS.alien2, 2.5);
+    ctx.fillText('= 30 POINTS', centerX - 40 * d.scale, tableStartY + rowSpacing + 15 * d.scale);
+
+    // Crab
+    drawSprite(ctx, ALIEN_SPRITES.crab[0], centerX - 120 * d.scale, tableStartY + rowSpacing * 2, COLORS.alien2, d.spriteScale);
     ctx.fillStyle = COLORS.text;
-    ctx.fillText('= 20 POINTS', CANVAS_WIDTH / 2 + 20, 315);
-    
-    drawSprite(ctx, ALIEN_SPRITES.octopus[0], CANVAS_WIDTH / 2 - 80, 350, COLORS.alien3, 2.5);
+    ctx.fillText('= 20 POINTS', centerX - 40 * d.scale, tableStartY + rowSpacing * 2 + 15 * d.scale);
+
+    // Octopus
+    drawSprite(ctx, ALIEN_SPRITES.octopus[0], centerX - 120 * d.scale, tableStartY + rowSpacing * 3, COLORS.alien3, d.spriteScale);
     ctx.fillStyle = COLORS.text;
-    ctx.fillText('= 10 POINTS', CANVAS_WIDTH / 2 + 20, 365);
+    ctx.fillText('= 10 POINTS', centerX - 40 * d.scale, tableStartY + rowSpacing * 3 + 15 * d.scale);
 
     // Instructions
-    ctx.fillStyle = COLORS.score;
-    ctx.font = '20px monospace';
-    ctx.fillText('PRESS ENTER OR CLICK TO START', CANVAS_WIDTH / 2, 440);
-    
+    const instrY = d.height * 0.72;
+    ctx.textAlign = 'center';
+
+    // Blinking start text
+    if (Math.floor(animFrameRef.current / 30) % 2 === 0) {
+      ctx.fillStyle = COLORS.score;
+      ctx.font = `bold ${Math.max(18, 24 * d.scale)}px monospace`;
+      ctx.fillText('▶ PRESS ENTER OR CLICK TO START ◀', centerX, instrY);
+    }
+
     ctx.fillStyle = COLORS.text;
-    ctx.font = '14px monospace';
-    ctx.fillText('← → or A/D to move | SPACE to shoot | P to pause', CANVAS_WIDTH / 2, 480);
-    
-    ctx.fillStyle = '#888888';
-    ctx.font = '14px monospace';
-    ctx.fillText(`HIGH SCORE: ${highScore}`, CANVAS_WIDTH / 2, 520);
-    
+    ctx.font = `${Math.max(13, 16 * d.scale)}px monospace`;
+    ctx.fillText('← → or A/D to move  |  SPACE to shoot  |  P to pause', centerX, instrY + 40 * d.scale);
+
+    ctx.fillStyle = '#666666';
+    ctx.font = `${Math.max(12, 14 * d.scale)}px monospace`;
+    ctx.fillText(`HIGH SCORE: ${highScore}`, centerX, instrY + 75 * d.scale);
+
     ctx.textAlign = 'left';
   };
 
   const drawGameOverScreen = (ctx: CanvasRenderingContext2D) => {
-    ctx.fillStyle = COLORS.text;
-    ctx.font = 'bold 48px monospace';
-    ctx.textAlign = 'center';
-    ctx.fillText('GAME OVER', CANVAS_WIDTH / 2, 200);
-    
-    ctx.font = '24px monospace';
-    ctx.fillText(`FINAL SCORE: ${scoreRef.current}`, CANVAS_WIDTH / 2, 280);
-    
-    if (scoreRef.current >= highScore && scoreRef.current > 0) {
-      ctx.fillStyle = COLORS.score;
-      ctx.fillText('NEW HIGH SCORE!', CANVAS_WIDTH / 2, 330);
-    }
-    
-    ctx.fillStyle = COLORS.text;
-    ctx.font = '18px monospace';
-    ctx.fillText('PRESS ENTER OR CLICK TO RESTART', CANVAS_WIDTH / 2, 420);
-    ctx.textAlign = 'left';
-  };
+    const d = dimsRef.current;
+    const centerX = d.width / 2;
 
-  const drawVictoryScreen = (ctx: CanvasRenderingContext2D) => {
-    ctx.fillStyle = COLORS.score;
-    ctx.font = 'bold 48px monospace';
+    // Overlay
+    ctx.fillStyle = 'rgba(0, 0, 0, 0.75)';
+    ctx.fillRect(0, 0, d.width, d.height);
+
     ctx.textAlign = 'center';
-    ctx.fillText('VICTORY!', CANVAS_WIDTH / 2, 200);
-    
-    ctx.font = '24px monospace';
+
+    // Game Over text with glow
+    ctx.save();
+    ctx.shadowColor = '#FF0000';
+    ctx.shadowBlur = 20;
+    ctx.fillStyle = '#FF4444';
+    ctx.font = `bold ${Math.max(36, 56 * d.scale)}px monospace`;
+    ctx.fillText('GAME OVER', centerX, d.height * 0.35);
+    ctx.restore();
+
     ctx.fillStyle = COLORS.text;
-    ctx.fillText(`SCORE: ${scoreRef.current}`, CANVAS_WIDTH / 2, 280);
-    
-    ctx.font = '18px monospace';
-    ctx.fillText('PRESS ENTER OR CLICK TO CONTINUE', CANVAS_WIDTH / 2, 420);
+    ctx.font = `${Math.max(20, 28 * d.scale)}px monospace`;
+    ctx.fillText(`FINAL SCORE: ${scoreRef.current}`, centerX, d.height * 0.47);
+
+    ctx.fillStyle = COLORS.score;
+    ctx.font = `${Math.max(16, 22 * d.scale)}px monospace`;
+    ctx.fillText(`LEVEL REACHED: ${levelRef.current}`, centerX, d.height * 0.54);
+
+    if (scoreRef.current >= highScore && scoreRef.current > 0) {
+      ctx.save();
+      ctx.shadowColor = '#FFFF00';
+      ctx.shadowBlur = 15;
+      ctx.fillStyle = '#FFFF00';
+      ctx.font = `bold ${Math.max(20, 28 * d.scale)}px monospace`;
+      ctx.fillText('★ NEW HIGH SCORE! ★', centerX, d.height * 0.63);
+      ctx.restore();
+    }
+
+    if (Math.floor(animFrameRef.current / 30) % 2 === 0) {
+      ctx.fillStyle = COLORS.text;
+      ctx.font = `${Math.max(16, 20 * d.scale)}px monospace`;
+      ctx.fillText('PRESS ENTER OR CLICK TO RESTART', centerX, d.height * 0.75);
+    }
+
     ctx.textAlign = 'left';
   };
 
   const drawPauseOverlay = (ctx: CanvasRenderingContext2D) => {
+    const d = dimsRef.current;
+    const centerX = d.width / 2;
+
     ctx.fillStyle = 'rgba(0, 0, 0, 0.7)';
-    ctx.fillRect(0, 0, CANVAS_WIDTH, CANVAS_HEIGHT);
-    
-    ctx.fillStyle = COLORS.text;
-    ctx.font = 'bold 36px monospace';
+    ctx.fillRect(0, 0, d.width, d.height);
+
     ctx.textAlign = 'center';
-    ctx.fillText('PAUSED', CANVAS_WIDTH / 2, CANVAS_HEIGHT / 2);
-    ctx.font = '18px monospace';
-    ctx.fillText('Press P to resume', CANVAS_WIDTH / 2, CANVAS_HEIGHT / 2 + 40);
+    ctx.fillStyle = COLORS.text;
+    ctx.font = `bold ${Math.max(30, 44 * d.scale)}px monospace`;
+    ctx.fillText('⏸ PAUSED', centerX, d.height / 2 - 20);
+    ctx.font = `${Math.max(16, 20 * d.scale)}px monospace`;
+    ctx.fillText('Press P to resume', centerX, d.height / 2 + 30);
     ctx.textAlign = 'left';
   };
 
   // Main game loop
   useEffect(() => {
+    updateDimensions();
     gameLoopRef.current = requestAnimationFrame(gameLoop);
     return () => cancelAnimationFrame(gameLoopRef.current);
-  }, [gameLoop]);
+  }, [gameLoop, updateDimensions]);
+
+  // Handle resize
+  useEffect(() => {
+    const handleResize = () => {
+      const canvas = canvasRef.current;
+      if (canvas) {
+        canvas.width = window.innerWidth;
+        canvas.height = window.innerHeight;
+      }
+      updateDimensions();
+
+      // Reposition player
+      const d = dimsRef.current;
+      playerRef.current.y = d.height - d.footerHeight - d.playerHeight - 15;
+      if (playerRef.current.x > d.width - d.playerWidth - 10) {
+        playerRef.current.x = d.width - d.playerWidth - 10;
+      }
+    };
+
+    handleResize();
+    window.addEventListener('resize', handleResize);
+    return () => window.removeEventListener('resize', handleResize);
+  }, [updateDimensions]);
 
   // Keyboard input
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
       keysRef.current.add(e.key);
-      
+
       if (e.key === 'Enter') {
         if (gameStateRef.current === 'menu' || gameStateRef.current === 'gameover') {
           startGame();
         }
       }
-      
+
       if (e.key === 'p' || e.key === 'P') {
         if (gameStateRef.current === 'playing') {
           gameStateRef.current = 'paused';
@@ -988,27 +1186,25 @@ function App() {
           setGameState('playing');
         }
       }
-      
-      // Prevent scrolling
+
       if (['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', ' '].includes(e.key)) {
         e.preventDefault();
       }
     };
-    
+
     const handleKeyUp = (e: KeyboardEvent) => {
       keysRef.current.delete(e.key);
     };
-    
+
     window.addEventListener('keydown', handleKeyDown);
     window.addEventListener('keyup', handleKeyUp);
-    
+
     return () => {
       window.removeEventListener('keydown', handleKeyDown);
       window.removeEventListener('keyup', handleKeyUp);
     };
   }, [startGame]);
 
-  // Click/touch to start
   const handleCanvasClick = () => {
     if (gameStateRef.current === 'menu' || gameStateRef.current === 'gameover') {
       startGame();
@@ -1016,45 +1212,39 @@ function App() {
   };
 
   return (
-    <div className="min-h-screen bg-black flex flex-col items-center justify-center">
-      <div className="relative">
-        <canvas
-          ref={canvasRef}
-          width={CANVAS_WIDTH}
-          height={CANVAS_HEIGHT}
-          onClick={handleCanvasClick}
-          className="border-2 border-green-500 cursor-crosshair"
-          style={{ imageRendering: 'pixelated' }}
-        />
-      </div>
-      
+    <div ref={containerRef} className="fixed inset-0 bg-black overflow-hidden">
+      <canvas
+        ref={canvasRef}
+        width={typeof window !== 'undefined' ? window.innerWidth : 1200}
+        height={typeof window !== 'undefined' ? window.innerHeight : 800}
+        onClick={handleCanvasClick}
+        className="block w-full h-full cursor-crosshair"
+        style={{ imageRendering: 'pixelated' }}
+      />
+
       {/* Mobile controls */}
-      <div className="md:hidden mt-4 flex gap-4">
+      <div className="md:hidden fixed bottom-4 left-0 right-0 flex justify-center gap-3 z-10">
         <button
           onTouchStart={() => keysRef.current.add('ArrowLeft')}
           onTouchEnd={() => keysRef.current.delete('ArrowLeft')}
-          className="w-16 h-16 bg-green-800 border-2 border-green-400 rounded-lg text-white text-2xl active:bg-green-600"
+          className="w-16 h-16 bg-green-900/80 border-2 border-green-400 rounded-xl text-white text-3xl active:bg-green-600 flex items-center justify-center backdrop-blur-sm"
         >
-          ←
+          ◀
         </button>
         <button
           onTouchStart={() => keysRef.current.add(' ')}
           onTouchEnd={() => keysRef.current.delete(' ')}
-          className="w-16 h-16 bg-red-800 border-2 border-red-400 rounded-lg text-white text-xl active:bg-red-600"
+          className="w-20 h-16 bg-red-900/80 border-2 border-red-400 rounded-xl text-white text-lg font-bold active:bg-red-600 flex items-center justify-center backdrop-blur-sm"
         >
           FIRE
         </button>
         <button
           onTouchStart={() => keysRef.current.add('ArrowRight')}
           onTouchEnd={() => keysRef.current.delete('ArrowRight')}
-          className="w-16 h-16 bg-green-800 border-2 border-green-400 rounded-lg text-white text-2xl active:bg-green-600"
+          className="w-16 h-16 bg-green-900/80 border-2 border-green-400 rounded-xl text-white text-3xl active:bg-green-600 flex items-center justify-center backdrop-blur-sm"
         >
-          →
+          ▶
         </button>
-      </div>
-      
-      <div className="mt-4 text-green-400 text-sm font-mono text-center">
-        <p>← → Move | SPACE Shoot | P Pause</p>
       </div>
     </div>
   );
