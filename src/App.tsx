@@ -862,41 +862,54 @@ function App() {
   const drawMenuScreen = (ctx: CanvasRenderingContext2D) => {
     // Title
     ctx.fillStyle = COLORS.text;
-    ctx.font = 'bold 48px monospace';
+    ctx.font = 'bold 52px monospace';
     ctx.textAlign = 'center';
-    ctx.fillText('SPACE INVADERS', CANVAS_WIDTH / 2, 150);
+    ctx.fillText('MARCIANITOS', CANVAS_WIDTH / 2, 130);
+    
+    // Author
+    ctx.font = 'bold 22px monospace';
+    ctx.fillStyle = '#00FF00';
+    ctx.fillText('Francisco Rodrigo', CANVAS_WIDTH / 2, 165);
+    
+    // Decorative line
+    ctx.strokeStyle = '#00FF00';
+    ctx.lineWidth = 1;
+    ctx.beginPath();
+    ctx.moveTo(CANVAS_WIDTH / 2 - 160, 178);
+    ctx.lineTo(CANVAS_WIDTH / 2 + 160, 178);
+    ctx.stroke();
     
     // Draw sample aliens with points
     ctx.font = '18px monospace';
     
-    drawSprite(ctx, MYSTERY_SPRITE, CANVAS_WIDTH / 2 - 80, 220, COLORS.mysteryShip, 2.5);
+    drawSprite(ctx, MYSTERY_SPRITE, CANVAS_WIDTH / 2 - 80, 200, COLORS.mysteryShip, 2.5);
     ctx.fillStyle = COLORS.text;
-    ctx.fillText('= ? MYSTERY', CANVAS_WIDTH / 2 + 20, 235);
+    ctx.fillText('= ? MYSTERY', CANVAS_WIDTH / 2 + 20, 215);
     
-    drawSprite(ctx, ALIEN_SPRITES.squid[0], CANVAS_WIDTH / 2 - 80, 270, COLORS.alien1, 2.5);
+    drawSprite(ctx, ALIEN_SPRITES.squid[0], CANVAS_WIDTH / 2 - 80, 250, COLORS.alien1, 2.5);
     ctx.fillStyle = COLORS.text;
-    ctx.fillText('= 30 POINTS', CANVAS_WIDTH / 2 + 20, 285);
+    ctx.fillText('= 30 POINTS', CANVAS_WIDTH / 2 + 20, 265);
     
-    drawSprite(ctx, ALIEN_SPRITES.crab[0], CANVAS_WIDTH / 2 - 80, 320, COLORS.alien2, 2.5);
+    drawSprite(ctx, ALIEN_SPRITES.crab[0], CANVAS_WIDTH / 2 - 80, 300, COLORS.alien2, 2.5);
     ctx.fillStyle = COLORS.text;
-    ctx.fillText('= 20 POINTS', CANVAS_WIDTH / 2 + 20, 335);
+    ctx.fillText('= 20 POINTS', CANVAS_WIDTH / 2 + 20, 315);
     
-    drawSprite(ctx, ALIEN_SPRITES.octopus[0], CANVAS_WIDTH / 2 - 80, 370, COLORS.alien3, 2.5);
+    drawSprite(ctx, ALIEN_SPRITES.octopus[0], CANVAS_WIDTH / 2 - 80, 350, COLORS.alien3, 2.5);
     ctx.fillStyle = COLORS.text;
-    ctx.fillText('= 10 POINTS', CANVAS_WIDTH / 2 + 20, 385);
+    ctx.fillText('= 10 POINTS', CANVAS_WIDTH / 2 + 20, 365);
 
     // Instructions
     ctx.fillStyle = COLORS.score;
     ctx.font = '20px monospace';
-    ctx.fillText('PRESS ENTER OR CLICK TO START', CANVAS_WIDTH / 2, 460);
+    ctx.fillText('PRESS ENTER OR CLICK TO START', CANVAS_WIDTH / 2, 440);
     
     ctx.fillStyle = COLORS.text;
     ctx.font = '14px monospace';
-    ctx.fillText('← → or A/D to move | SPACE to shoot | P to pause', CANVAS_WIDTH / 2, 500);
+    ctx.fillText('← → or A/D to move | SPACE to shoot | P to pause', CANVAS_WIDTH / 2, 480);
     
     ctx.fillStyle = '#888888';
     ctx.font = '14px monospace';
-    ctx.fillText(`HIGH SCORE: ${highScore}`, CANVAS_WIDTH / 2, 540);
+    ctx.fillText(`HIGH SCORE: ${highScore}`, CANVAS_WIDTH / 2, 520);
     
     ctx.textAlign = 'left';
   };
